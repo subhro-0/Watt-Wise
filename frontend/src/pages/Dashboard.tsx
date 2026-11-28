@@ -14,8 +14,6 @@ import {
 } from "lucide-react";
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
   BarChart,
   Bar,
   XAxis,
@@ -184,105 +182,51 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* Main Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Daily Consumption Line Chart (7 Columns) */}
-        <div className="lg:col-span-7 p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Daily Electricity Consumption (Past 7 Days)
-              </h3>
-              <p className="text-xs text-slate-500">
-                Daily units consumed in kWh across the household
-              </p>
-            </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
-              Avg: {(dailyReadings.reduce((sum, d) => sum + d.kwh, 0) / (dailyReadings.length || 1)).toFixed(1)} kWh/day
-            </span>
+      {/* Appliance-wise Energy Consumption Chart */}
+      <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">
+              Appliance-wise Energy Consumption
+            </h3>
+            <p className="text-xs text-slate-500">
+              Monthly breakdown by individual appliance (kWh)
+            </p>
           </div>
-
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={dailyReadings}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `${v}`} />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload as DailyTelemetry;
-                      return (
-                        <div className="p-3 bg-slate-900 text-white rounded-xl text-xs shadow-lg">
-                          <p className="font-bold text-emerald-400 mb-1">{data.date} ({data.day})</p>
-                          <p>Usage: <strong>{data.kwh} kWh</strong></p>
-                          <p>Cost: <strong>₹{data.costInr}</strong></p>
-                          <p>Carbon: <strong>{data.carbonKg} kg CO₂</strong></p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="kwh"
-                  stroke="#10b981"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: "#10b981", strokeWidth: 2, stroke: "#ffffff" }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <button
+            onClick={() => onNavigate("appliances")}
+            className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-0.5 cursor-pointer"
+          >
+            <span>Manage Appliances</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
-        {/* Appliance-wise Energy Consumption Bar Chart (5 Columns) */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Appliance-wise Consumption
-              </h3>
-              <p className="text-xs text-slate-500">
-                Monthly breakdown by individual appliance (kWh)
-              </p>
-            </div>
-            <button
-              onClick={() => onNavigate("appliances")}
-              className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-0.5"
+        <div className="h-64 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={sortedAppliances.slice(0, 6)}
+              layout="vertical"
+              margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
             >
-              <span>Manage</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={sortedAppliances.slice(0, 5)}
-                layout="vertical"
-                margin={{ top: 5, right: 10, left: 20, bottom: 5 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                <XAxis type="number" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                <YAxis
-                  dataKey="name"
-                  type="category"
-                  stroke="#475569"
-                  fontSize={10}
-                  tickLine={false}
-                  width={110}
-                  tickFormatter={(val) => (val.length > 14 ? `${val.slice(0, 14)}...` : val)}
-                />
-                <Tooltip
-                  formatter={(val: any) => [`${val} kWh`, "Monthly Usage"]}
-                  contentStyle={{ backgroundColor: "#0f172a", color: "#fff", borderRadius: "10px", fontSize: "11px" }}
-                />
-                <Bar dataKey="monthlyKwh" fill="#059669" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+              <XAxis type="number" stroke="#94a3b8" fontSize={10} tickLine={false} unit=" kWh" />
+              <YAxis
+                dataKey="name"
+                type="category"
+                stroke="#475569"
+                fontSize={11}
+                tickLine={false}
+                width={170}
+                tickFormatter={(val) => (val.length > 22 ? `${val.slice(0, 22)}...` : val)}
+              />
+              <Tooltip
+                formatter={(val: any) => [`${val} kWh`, "Monthly Usage"]}
+                contentStyle={{ backgroundColor: "#0f172a", color: "#fff", borderRadius: "10px", fontSize: "11px" }}
+              />
+              <Bar dataKey="monthlyKwh" fill="#059669" radius={[0, 6, 6, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
