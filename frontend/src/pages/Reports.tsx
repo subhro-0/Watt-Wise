@@ -2,7 +2,6 @@ import React from "react";
 import {
   FileSpreadsheet,
   Download,
-  Printer,
   Calendar,
   CheckCircle2,
   FileCheck,
@@ -29,10 +28,6 @@ export const Reports: React.FC<ReportsProps> = ({
   totalCo2Kg,
   monthlyReadings,
 }) => {
-  const handlePrint = () => {
-    window.print();
-  };
-
   const handleDownloadPdf = () => {
     window.open(REPORT_DOWNLOAD_URL, "_blank");
   };
@@ -70,13 +65,6 @@ export const Reports: React.FC<ReportsProps> = ({
             <Download className="w-4 h-4 text-white" />
             <span>Download PDF</span>
           </a>
-          <button
-            onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer"
-          >
-            <Printer className="w-4 h-4 text-emerald-400" />
-            <span>Print / Save as PDF</span>
-          </button>
         </div>
       </div>
 
