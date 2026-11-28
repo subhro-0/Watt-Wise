@@ -27,20 +27,23 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [targetKwh, setTargetKwh] = useState(currentKwh > 0 ? Math.round(currentKwh * 0.85) : 440);
-  const [targetBill, setTargetBill] = useState(currentBillInr > 0 ? Math.round(currentBillInr * 0.85) : 2800);
+  const [targetKwh, setTargetKwh] = useState<string | number>(currentKwh > 0 ? Math.round(currentKwh * 0.85) : 440);
+  const [targetBill, setTargetBill] = useState<string | number>(currentBillInr > 0 ? Math.round(currentBillInr * 0.85) : 2800);
   const [targetMonth, setTargetMonth] = useState("December 2026");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
+    const parsedKwh = typeof targetKwh === "number" ? targetKwh : parseInt(targetKwh) || 0;
+    const parsedBill = typeof targetBill === "number" ? targetBill : parseInt(targetBill) || 0;
+
     const newGoal: Goal = {
       id: "goal-" + Date.now(),
       title,
-      targetKwh,
+      targetKwh: parsedKwh,
       currentKwh,
-      targetBillInr: targetBill,
+      targetBillInr: parsedBill,
       currentBillInr,
       targetMonth,
       achieved: false,
@@ -228,11 +231,15 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
                   <label className="text-xs font-bold text-slate-700 block mb-1">Target Units (kWh)</label>
                   <input
                     type="number"
-                    min="100"
-                    max="2000"
+                    min="1"
+                    max="5000"
+                    step="any"
                     required
                     value={targetKwh}
-                    onChange={(e) => setTargetKwh(parseInt(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setTargetKwh(v === "" ? "" : parseFloat(v) || 0);
+                    }}
                     className="w-full text-xs font-medium px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -241,11 +248,15 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
                   <label className="text-xs font-bold text-slate-700 block mb-1">Target Bill (₹)</label>
                   <input
                     type="number"
-                    min="500"
-                    max="15000"
+                    min="1"
+                    max="100000"
+                    step="any"
                     required
                     value={targetBill}
-                    onChange={(e) => setTargetBill(parseInt(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setTargetBill(v === "" ? "" : parseFloat(v) || 0);
+                    }}
                     className="w-full text-xs font-medium px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                   />
                 </div>

@@ -40,9 +40,9 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
   // Form State
   const [name, setName] = useState("");
   const [category, setCategory] = useState<Appliance["category"]>("climate");
-  const [watts, setWatts] = useState(1000);
-  const [quantity, setQuantity] = useState(1);
-  const [dailyHours, setDailyHours] = useState(4);
+  const [watts, setWatts] = useState<string | number>(1000);
+  const [quantity, setQuantity] = useState<string | number>(1);
+  const [dailyHours, setDailyHours] = useState<string | number>(4);
   const [schedule, setSchedule] = useState("");
 
   // Presets definition
@@ -91,8 +91,12 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
     e.preventDefault();
     if (!name.trim()) return;
 
+    const numWatts = typeof watts === "number" ? watts : parseFloat(watts) || 0;
+    const numQuantity = typeof quantity === "number" ? quantity : parseInt(quantity) || 1;
+    const numHours = typeof dailyHours === "number" ? dailyHours : parseFloat(dailyHours) || 0;
+
     // Calculations
-    const dailyKwh = (watts * quantity * dailyHours) / 1000;
+    const dailyKwh = (numWatts * numQuantity * numHours) / 1000;
     const monthlyKwh = Math.round(dailyKwh * 30 * 10) / 10;
     const estimatedUnitCost = 6.2; // Average composite tariff
     const monthlyCostInr = Math.round(monthlyKwh * estimatedUnitCost);
@@ -103,9 +107,9 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
         ...editingAppliance,
         name,
         category,
-        watts,
-        quantity,
-        dailyHours,
+        watts: numWatts,
+        quantity: numQuantity,
+        dailyHours: numHours,
         operatingSchedule: schedule,
         monthlyKwh,
         monthlyCostInr,
@@ -116,9 +120,9 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
         id: "app-" + Date.now(),
         name,
         category,
-        watts,
-        quantity,
-        dailyHours,
+        watts: numWatts,
+        quantity: numQuantity,
+        dailyHours: numHours,
         operatingSchedule: schedule,
         monthlyKwh,
         monthlyCostInr,
@@ -346,9 +350,12 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
                   <input
                     type="number"
                     min="1"
-                    max="50"
+                    max="100"
                     value={quantity}
-                    onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setQuantity(v === "" ? "" : parseInt(v) || 0);
+                    }}
                     className="w-full text-xs font-medium px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -359,11 +366,16 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
                   <label className="text-xs font-bold text-slate-700 block mb-1">Power Rating (Watts)</label>
                   <input
                     type="number"
-                    min="1"
-                    max="10000"
+                    min="0"
+                    max="50000"
+                    step="any"
                     required
+                    placeholder="e.g. 1450"
                     value={watts}
-                    onChange={(e) => setWatts(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setWatts(v === "" ? "" : parseFloat(v) || 0);
+                    }}
                     className="w-full text-xs font-medium px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -372,12 +384,16 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
                   <label className="text-xs font-bold text-slate-700 block mb-1">Daily Usage (Hours/day)</label>
                   <input
                     type="number"
-                    min="0.1"
+                    min="0"
                     max="24"
-                    step="0.5"
+                    step="any"
                     required
+                    placeholder="e.g. 1 or 2.5"
                     value={dailyHours}
-                    onChange={(e) => setDailyHours(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setDailyHours(v === "" ? "" : parseFloat(v) || 0);
+                    }}
                     className="w-full text-xs font-medium px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -395,20 +411,30 @@ export const MyAppliances: React.FC<MyAppliancesProps> = ({
               </div>
 
               {/* Live Preview Box */}
-              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-slate-500 block">Calculated Monthly Consumption:</span>
-                  <span className="text-sm font-bold text-slate-900">
-                    {Math.round(((watts * quantity * dailyHours) / 1000) * 30 * 10) / 10} kWh/month
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="text-slate-500 block">Est. Cost:</span>
-                  <span className="text-sm font-bold text-emerald-700">
-                    ≈ ₹{Math.round(((watts * quantity * dailyHours) / 1000) * 30 * 6.2)}/mo
-                  </span>
-                </div>
-              </div>
+              {(() => {
+                const previewWatts = typeof watts === "number" ? watts : parseFloat(watts) || 0;
+                const previewQuantity = typeof quantity === "number" ? quantity : parseInt(quantity) || 1;
+                const previewHours = typeof dailyHours === "number" ? dailyHours : parseFloat(dailyHours) || 0;
+                const previewKwh = Math.round(((previewWatts * previewQuantity * previewHours) / 1000) * 30 * 10) / 10;
+                const previewCost = Math.round(previewKwh * 6.2);
+
+                return (
+                  <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between text-xs">
+                    <div>
+                      <span className="text-slate-500 block">Calculated Monthly Consumption:</span>
+                      <span className="text-sm font-bold text-slate-900">
+                        {previewKwh} kWh/month
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-slate-500 block">Est. Cost:</span>
+                      <span className="text-sm font-bold text-emerald-700">
+                        ≈ ₹{previewCost}/mo
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
