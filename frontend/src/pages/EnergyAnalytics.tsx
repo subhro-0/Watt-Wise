@@ -1,47 +1,31 @@
-import React, { useState } from "react";
+import React from "react";
 import {
-  BarChart3,
-  Calendar,
-  Layers,
-  Clock,
-  TrendingUp,
-  Download,
-  Filter,
+  PieChart as PieChartIcon,
   Zap,
+  Clock,
+  TrendingDown,
+  Info,
 } from "lucide-react";
 import {
   ResponsiveContainer,
-  ComposedChart,
-  Area,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
   PieChart,
   Pie,
   Cell,
+  Tooltip,
   Legend,
 } from "recharts";
 import { Appliance, DailyTelemetry, HourlyTelemetry, MonthlyTelemetry } from "../types";
 
 interface EnergyAnalyticsProps {
   appliances: Appliance[];
-  hourlyReadings: HourlyTelemetry[];
-  dailyReadings: DailyTelemetry[];
-  monthlyReadings: MonthlyTelemetry[];
+  hourlyReadings?: HourlyTelemetry[];
+  dailyReadings?: DailyTelemetry[];
+  monthlyReadings?: MonthlyTelemetry[];
 }
 
 export const EnergyAnalytics: React.FC<EnergyAnalyticsProps> = ({
   appliances,
-  hourlyReadings,
-  dailyReadings,
-  monthlyReadings,
 }) => {
-  const [activeTab, setActiveTab] = useState<"hourly" | "daily" | "monthly">("daily");
-  const [dataSource, setDataSource] = useState("smart-meter");
-
   const COLORS = ["#059669", "#10b981", "#34d399", "#6ee7b7", "#0284c7", "#6366f1", "#f59e0b", "#ec4899"];
 
   const pieData = appliances.map((a) => {
@@ -61,200 +45,67 @@ export const EnergyAnalytics: React.FC<EnergyAnalyticsProps> = ({
     };
   });
 
+  const totalMonthlyKwh = Math.round(appliances.reduce((acc, a) => acc + a.monthlyKwh, 0) * 10) / 10;
+
   return (
     <div className="space-y-6">
-      {/* Top Controls Bar */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {/* Time Horizon Tabs */}
-        <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 w-fit">
-          <button
-            onClick={() => setActiveTab("hourly")}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === "hourly"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            Hourly (24-Hour)
-          </button>
-          <button
-            onClick={() => setActiveTab("daily")}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === "daily"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            Daily (Past 7 Days)
-          </button>
-          <button
-            onClick={() => setActiveTab("monthly")}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === "monthly"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-500 hover:text-slate-900"
-            }`}
-          >
-            Monthly History (6 Mos)
-          </button>
-        </div>
-
-        {/* Data Source Filter */}
-        <div className="flex items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            value={dataSource}
-            onChange={(e) => setDataSource(e.target.value)}
-            className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-800 focus:outline-none focus:border-emerald-500 cursor-pointer"
-          >
-            <option value="smart-meter">Source: Household Smart Meter</option>
-            <option value="appliance-aggregate">Source: Sub-Metered Appliances</option>
-            <option value="utility-invoices">Source: Utility Billing Sync</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Main Dynamic Chart */}
-      <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-emerald-600" />
-              {activeTab === "hourly" && "24-Hour Continuous Telemetry (kWh & Cost)"}
-              {activeTab === "daily" && "Daily Consumption & Cost Trend (Past 7 Days)"}
-              {activeTab === "monthly" && "6-Month Historical Energy & Cost Comparison"}
+      {/* Top Banner */}
+      <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <div className="p-2 rounded-xl bg-slate-100 text-slate-800">
+              <PieChartIcon className="w-5 h-5 text-emerald-600" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">
+              Household Energy Consumption Analytics
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Interactive time-series breakdown of units and financial expense in Indian Rupees (₹)
-            </p>
           </div>
-
-          <div className="flex items-center gap-4 text-xs font-semibold">
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-emerald-500"></span>
-              <span className="text-slate-700">Usage (kWh)</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-0.5 bg-slate-900"></span>
-              <span className="text-slate-700">Cost (₹)</span>
-            </div>
-          </div>
+          <p className="text-xs text-slate-500">
+            Device-level power distribution, category load shares, and peak demand time-of-day breakdowns.
+          </p>
         </div>
 
-        <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            {activeTab === "hourly" ? (
-              <ComposedChart data={hourlyReadings}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="hour" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis yAxisId="left" stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `${v}`} />
-                <YAxis yAxisId="right" orientation="right" stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `₹${v}`} />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload as HourlyTelemetry;
-                      return (
-                        <div className="p-3 bg-slate-900 text-white rounded-xl text-xs shadow-lg">
-                          <p className="font-bold text-emerald-400 mb-1">{d.hour}</p>
-                          <p>Usage: <strong>{d.kwh} kWh</strong></p>
-                          <p>Cost: <strong>₹{d.costInr}</strong></p>
-                          <p>Carbon: <strong>{d.carbonKg} kg CO₂</strong></p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Area yAxisId="left" type="monotone" dataKey="kwh" fill="#10b981" fillOpacity={0.15} stroke="#059669" strokeWidth={2.5} />
-                <Line yAxisId="right" type="monotone" dataKey="costInr" stroke="#0f172a" strokeWidth={2} dot={false} />
-              </ComposedChart>
-            ) : activeTab === "daily" ? (
-              <ComposedChart data={dailyReadings}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis yAxisId="left" stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `${v}`} />
-                <YAxis yAxisId="right" orientation="right" stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `₹${v}`} />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload as DailyTelemetry;
-                      return (
-                        <div className="p-3 bg-slate-900 text-white rounded-xl text-xs shadow-lg">
-                          <p className="font-bold text-emerald-400 mb-1">{d.date} ({d.day})</p>
-                          <p>Usage: <strong>{d.kwh} kWh</strong></p>
-                          <p>Cost: <strong>₹{d.costInr}</strong></p>
-                          <p>Carbon: <strong>{d.carbonKg} kg CO₂</strong></p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Bar yAxisId="left" dataKey="kwh" fill="#10b981" radius={[6, 6, 0, 0]} />
-                <Line yAxisId="right" type="monotone" dataKey="costInr" stroke="#0f172a" strokeWidth={2.5} dot={{ r: 4 }} />
-              </ComposedChart>
-            ) : (
-              <ComposedChart data={monthlyReadings}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis yAxisId="left" stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `${v}`} />
-                <YAxis yAxisId="right" orientation="right" stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `₹${v}`} />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload as MonthlyTelemetry;
-                      return (
-                        <div className="p-3 bg-slate-900 text-white rounded-xl text-xs shadow-lg">
-                          <p className="font-bold text-emerald-400 mb-1">{d.month} 2026</p>
-                          <p>Total Consumption: <strong>{d.kwh} kWh</strong></p>
-                          <p>Monthly Bill: <strong>₹{d.costInr}</strong></p>
-                          <p>Carbon: <strong>{d.carbonKg} kg CO₂</strong></p>
-                          <p>Saved vs Benchmark: <strong>{d.savedKwh} kWh</strong></p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Bar yAxisId="left" dataKey="kwh" fill="#059669" radius={[6, 6, 0, 0]} />
-                <Line yAxisId="right" type="monotone" dataKey="costInr" stroke="#0f172a" strokeWidth={2.5} dot={{ r: 4 }} />
-              </ComposedChart>
-            )}
-          </ResponsiveContainer>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500">Combined Appliance Draw:</span>
+          <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+            {totalMonthlyKwh} kWh/mo
+          </span>
         </div>
       </div>
 
       {/* Two Column Breakdown Rows */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Load Distribution Donut Chart (5 Columns) */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-          <h3 className="text-sm font-bold text-slate-900 mb-1">
-            Category Load Share
-          </h3>
-          <p className="text-xs text-slate-500 mb-4">
-            Proportional split of household power by device
-          </p>
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 mb-1">
+              Category Load Share
+            </h3>
+            <p className="text-xs text-slate-500 mb-4">
+              Proportional split of household power by device
+            </p>
 
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={85}
-                  paddingAngle={3}
-                  dataKey="value"
-                >
-                  {pieData.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(val: any) => [`${val} kWh`, "Usage"]} />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: "11px" }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={85}
+                    paddingAngle={3}
+                    dataKey="value"
+                  >
+                    {pieData.map((_, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(val: any) => [`${val} kWh`, "Usage"]} />
+                  <Legend iconType="circle" wrapperStyle={{ fontSize: "11px" }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
 

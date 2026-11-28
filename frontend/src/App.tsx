@@ -36,6 +36,7 @@ import {
   deleteApplianceApi,
   fetchGoals,
   createGoalApi,
+  deleteGoalApi,
   fetchAlerts,
   markAlertReadApi,
   markAllAlertsReadApi,
@@ -151,6 +152,16 @@ export function App() {
     }
   };
 
+  const handleDeleteGoal = async (goalId: string) => {
+    try {
+      await deleteGoalApi(goalId);
+      setGoals((prev) => prev.filter((g) => g.id !== goalId));
+    } catch (e) {
+      console.warn("Using local state fallback for delete goal:", e);
+      setGoals((prev) => prev.filter((g) => g.id !== goalId));
+    }
+  };
+
   // Alert Handlers with DB Sync
   const handleMarkAsRead = async (id: string) => {
     try {
@@ -258,6 +269,7 @@ export function App() {
             <EnergyGoals
               goals={goals}
               onAddGoal={handleAddGoal}
+              onDeleteGoal={handleDeleteGoal}
               currentKwh={totalKwh}
               currentBillInr={totalBillInr}
             />

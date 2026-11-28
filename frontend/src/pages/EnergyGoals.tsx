@@ -9,12 +9,14 @@ import {
   Trophy,
   Calendar,
   X,
+  Trash2,
 } from "lucide-react";
 import { Goal } from "../types";
 
 interface EnergyGoalsProps {
   goals: Goal[];
   onAddGoal: (goal: Goal) => void;
+  onDeleteGoal: (goalId: string) => void;
   currentKwh: number;
   currentBillInr: number;
 }
@@ -22,6 +24,7 @@ interface EnergyGoalsProps {
 export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
   goals,
   onAddGoal,
+  onDeleteGoal,
   currentKwh,
   currentBillInr,
 }) => {
@@ -113,65 +116,84 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
           Active Monthly Targets
         </h4>
 
-        {goals.map((g) => {
-          const effectiveCurrentKwh = currentKwh > 0 ? currentKwh : g.currentKwh;
-          const progressPct = Math.round((effectiveCurrentKwh / g.targetKwh) * 100);
-          const isOver = effectiveCurrentKwh > g.targetKwh;
-          const isAchieved = effectiveCurrentKwh <= g.targetKwh;
+        {goals.length === 0 ? (
+          <div className="p-8 text-center rounded-2xl bg-white border border-dashed border-slate-300 text-slate-500">
+            <Target className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+            <p className="text-sm font-bold text-slate-700">No active monthly targets</p>
+            <p className="text-xs text-slate-400 mt-1">Click "Set New Goal" above to create an energy or budget ceiling.</p>
+          </div>
+        ) : (
+          goals.map((g) => {
+            const effectiveCurrentKwh = currentKwh > 0 ? currentKwh : g.currentKwh;
+            const progressPct = Math.round((effectiveCurrentKwh / g.targetKwh) * 100);
+            const isOver = effectiveCurrentKwh > g.targetKwh;
+            const isAchieved = effectiveCurrentKwh <= g.targetKwh;
 
-          return (
-            <div
-              key={g.id}
-              className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`p-3 rounded-xl ${
-                      isAchieved ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {isAchieved ? <CheckCircle2 className="w-5 h-5 text-emerald-600" /> : <Target className="w-5 h-5 text-amber-600" />}
+            return (
+              <div
+                key={g.id}
+                className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`p-3 rounded-xl ${
+                        isAchieved ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {isAchieved ? <CheckCircle2 className="w-5 h-5 text-emerald-600" /> : <Target className="w-5 h-5 text-amber-600" />}
+                    </div>
+                    <div>
+                      <h5 className="text-sm font-bold text-slate-900">{g.title}</h5>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Cycle: <strong>{g.targetMonth}</strong> • Target Bill: <strong>₹{g.targetBillInr}</strong>
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h5 className="text-sm font-bold text-slate-900">{g.title}</h5>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Cycle: <strong>{g.targetMonth}</strong> • Target Bill: <strong>₹{g.targetBillInr}</strong>
-                    </p>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-3.5">
+                    <div className="text-left sm:text-right">
+                      <span className="text-xs font-bold text-slate-500 uppercase block">Current vs Target</span>
+                      <span className="text-sm font-black text-slate-900">
+                        {effectiveCurrentKwh} / {g.targetKwh} kWh
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => onDeleteGoal(g.id)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors"
+                      title="Delete Target"
+                      aria-label="Delete Target"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <span className="text-xs font-bold text-slate-500 uppercase block">Current vs Target</span>
-                  <span className="text-sm font-black text-slate-900">
-                    {effectiveCurrentKwh} / {g.targetKwh} kWh
-                  </span>
+                {/* Progress Bar */}
+                <div>
+                  <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden mb-2">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isOver ? "bg-amber-500" : "bg-emerald-500"
+                      }`}
+                      style={{ width: `${Math.min(100, progressPct)}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                    <span>{progressPct}% of target energy threshold used</span>
+                    <span className={isOver ? "text-amber-600 font-bold" : "text-emerald-700 font-bold"}>
+                      {isOver
+                        ? `Exceeded by +${Math.round(effectiveCurrentKwh - g.targetKwh)} kWh`
+                        : `${Math.round(g.targetKwh - effectiveCurrentKwh)} kWh remaining in budget`}
+                    </span>
+                  </div>
                 </div>
               </div>
-
-              {/* Progress Bar */}
-              <div>
-                <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden mb-2">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      isOver ? "bg-amber-500" : "bg-emerald-500"
-                    }`}
-                    style={{ width: `${Math.min(100, progressPct)}%` }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-                  <span>{progressPct}% of target energy threshold used</span>
-                  <span className={isOver ? "text-amber-600 font-bold" : "text-emerald-700 font-bold"}>
-                    {isOver
-                      ? `Exceeded by +${Math.round(effectiveCurrentKwh - g.targetKwh)} kWh`
-                      : `${Math.round(g.targetKwh - effectiveCurrentKwh)} kWh remaining in budget`}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
 
       {/* Badges & Achievements Section */}

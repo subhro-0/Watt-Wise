@@ -193,6 +193,15 @@ def create_goal(goal: GoalCreate, db: Session = Depends(get_db)):
     db.refresh(new_goal)
     return new_goal
 
+@router.delete("/goals/{goal_id}")
+def delete_goal(goal_id: str, db: Session = Depends(get_db)):
+    goal = db.query(Goal).filter(Goal.id == goal_id).first()
+    if not goal:
+        raise HTTPException(status_code=404, detail="Goal not found")
+    db.delete(goal)
+    db.commit()
+    return {"message": "Goal deleted successfully", "id": goal_id}
+
 
 # ==========================================
 # 7. Alerts Endpoints (Database-Backed with Dynamic Anomaly Engine)

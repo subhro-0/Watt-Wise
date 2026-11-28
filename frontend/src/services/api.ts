@@ -196,6 +196,13 @@ export async function createGoalApi(goal: {
   return toFrontendGoal(data);
 }
 
+export async function deleteGoalApi(id: string): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/goals/${id}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error("Failed to delete goal");
+}
+
 // 6. Alerts
 export async function fetchAlerts(): Promise<AlertNotification[]> {
   const res = await fetch(`${API_BASE_URL}/alerts`);
