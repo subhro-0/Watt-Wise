@@ -198,7 +198,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </p>
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
-              Avg: 19.1 kWh/day
+              Avg: {(dailyReadings.reduce((sum, d) => sum + d.kwh, 0) / (dailyReadings.length || 1)).toFixed(1)} kWh/day
             </span>
           </div>
 
@@ -207,7 +207,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <LineChart data={dailyReadings}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `${v}k`} />
+                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `${v}`} />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {

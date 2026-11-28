@@ -39,10 +39,12 @@ import {
   fetchAlerts,
   markAlertReadApi,
   markAllAlertsReadApi,
+  deleteAlertApi,
   fetchDailyAnalytics,
   fetchHourlyAnalytics,
   fetchMonthlyAnalytics,
 } from "./services/api";
+import { evaluateDynamicAlerts } from "./utils/alertEngine";
 
 export function App() {
   const [currentPage, setCurrentPage] = useState<PageId>("landing");
@@ -164,6 +166,18 @@ export function App() {
     setAlerts((prev) => prev.map((a) => ({ ...a, read: true })));
   };
 
+  const handleDeleteAlert = async (id: string) => {
+    try {
+      await deleteAlertApi(id);
+    } catch {}
+    setAlerts((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  // Re-evaluate dynamic alerts whenever appliances or goals change
+  useEffect(() => {
+    setAlerts((prev) => evaluateDynamicAlerts(appliances, goals, totalBillInr, prev));
+  }, [appliances, goals, totalBillInr]);
+
   // 1. Render Public Landing Page
   if (currentPage === "landing") {
     return <LandingPage onNavigate={setCurrentPage} />;
@@ -254,6 +268,7 @@ export function App() {
               alerts={alerts}
               onMarkAsRead={handleMarkAsRead}
               onClearAlerts={handleClearAlerts}
+              onDeleteAlert={handleDeleteAlert}
             />
           )}
 

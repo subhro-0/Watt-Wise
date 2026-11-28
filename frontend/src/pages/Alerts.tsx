@@ -15,9 +15,10 @@ interface AlertsProps {
   alerts: AlertNotification[];
   onMarkAsRead: (id: string) => void;
   onClearAlerts: () => void;
+  onDeleteAlert?: (id: string) => void;
 }
 
-export const Alerts: React.FC<AlertsProps> = ({ alerts, onMarkAsRead, onClearAlerts }) => {
+export const Alerts: React.FC<AlertsProps> = ({ alerts, onMarkAsRead, onClearAlerts, onDeleteAlert }) => {
   const getSeverityBadge = (severity: AlertNotification["severity"]) => {
     switch (severity) {
       case "high":
@@ -108,14 +109,25 @@ export const Alerts: React.FC<AlertsProps> = ({ alerts, onMarkAsRead, onClearAle
                 </div>
               </div>
 
-              {!alert.read && (
-                <button
-                  onClick={() => onMarkAsRead(alert.id)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold self-end sm:self-center transition-colors"
-                >
-                  Dismiss
-                </button>
-              )}
+              <div className="flex items-center gap-2 self-end sm:self-center">
+                {!alert.read && (
+                  <button
+                    onClick={() => onMarkAsRead(alert.id)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Mark Read
+                  </button>
+                )}
+                {onDeleteAlert && (
+                  <button
+                    onClick={() => onDeleteAlert(alert.id)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                    title="Dismiss notification"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
           ))
         )}

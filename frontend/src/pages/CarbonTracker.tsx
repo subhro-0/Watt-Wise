@@ -4,33 +4,17 @@ import {
   TreePine,
   Car,
   Globe2,
-  TrendingDown,
-  Info,
-  Sliders,
-  CheckCircle2,
-  ArrowUpRight,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from "recharts";
 import { DailyTelemetry, MonthlyTelemetry } from "../types";
 
 interface CarbonTrackerProps {
   totalKwh: number;
-  dailyReadings: DailyTelemetry[];
-  monthlyReadings: MonthlyTelemetry[];
+  dailyReadings?: DailyTelemetry[];
+  monthlyReadings?: MonthlyTelemetry[];
 }
 
 export const CarbonTracker: React.FC<CarbonTrackerProps> = ({
   totalKwh,
-  dailyReadings,
-  monthlyReadings,
 }) => {
   // Configurable Grid Emission Factor (kg CO2 / kWh)
   // Default to CEA India (0.82 kg/kWh)
@@ -41,12 +25,6 @@ export const CarbonTracker: React.FC<CarbonTrackerProps> = ({
   const treesRequired = Math.round(totalCo2Kg / 21.7); // 1 tree absorbs ~21.7 kg CO2/yr
   const carMilesEquivalent = Math.round(totalCo2Kg / 0.404); // 404g/mile
   const avoidedCo2Kg = Math.round(64 * gridFactor * 10) / 10; // Based on 64 kWh saved
-
-  const carbonChartData = monthlyReadings.map((m) => ({
-    month: m.month,
-    co2Kg: Math.round(m.kwh * gridFactor),
-    avoidedCo2Kg: Math.round(m.savedKwh * gridFactor),
-  }));
 
   return (
     <div className="space-y-6">
@@ -101,17 +79,17 @@ export const CarbonTracker: React.FC<CarbonTrackerProps> = ({
             <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
               {totalCo2Kg}
             </span>
-            <span className="text-sm font-bold text-emerald-700">kg CO₂e</span>
+            <span className="text-sm font-semibold text-slate-500">kg CO₂e</span>
           </div>
           <p className="text-xs text-slate-500">From {totalKwh} kWh electric consumption</p>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
-            Trees Required to Offset
+            Tree Offset Requirement
           </span>
           <div className="flex items-baseline gap-1.5 mb-2">
-            <span className="text-3xl font-extrabold text-emerald-600 tracking-tight">
+            <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
               {treesRequired}
             </span>
             <span className="text-sm font-semibold text-slate-500">Mature Trees</span>
@@ -143,55 +121,6 @@ export const CarbonTracker: React.FC<CarbonTrackerProps> = ({
             <span className="text-sm font-bold text-emerald-400">kg CO₂</span>
           </div>
           <p className="text-xs text-slate-300">Through 64 kWh reduction in habits</p>
-        </div>
-      </div>
-
-      {/* Historical Carbon Footprint Chart */}
-      <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h4 className="text-sm font-bold text-slate-900">
-              6-Month Historical Carbon Footprint (kg CO₂e)
-            </h4>
-            <p className="text-xs text-slate-500">
-              Monthly emissions trajectory based on CEA grid carbon intensity
-            </p>
-          </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
-            Down 21% from June peak
-          </span>
-        </div>
-
-        <div className="h-72 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={carbonChartData}>
-              <defs>
-                <linearGradient id="carbonGreen" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#059669" stopOpacity={0.25} />
-                  <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} tickFormatter={(v) => `${v}kg`} />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (active && payload && payload.length) {
-                    const d = payload[0].payload;
-                    return (
-                      <div className="p-3 bg-slate-900 text-white rounded-xl text-xs shadow-lg">
-                        <p className="font-bold text-emerald-400 mb-1">{d.month} 2026</p>
-                        <p>Total Emissions: <strong>{d.co2Kg} kg CO₂</strong></p>
-                        <p>Avoided: <strong>-{d.avoidedCo2Kg} kg CO₂</strong></p>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
-              <Area type="monotone" dataKey="co2Kg" stroke="#059669" strokeWidth={2.5} fill="url(#carbonGreen)" />
-            </AreaChart>
-          </ResponsiveContainer>
         </div>
       </div>
 

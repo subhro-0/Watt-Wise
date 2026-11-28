@@ -195,20 +195,58 @@ def create_goal(goal: GoalCreate, db: Session = Depends(get_db)):
 
 
 # ==========================================
-# 7. Alerts Endpoints (Database-Backed with Anomaly Engine)
+# 7. Alerts Endpoints (Database-Backed with Dynamic Anomaly Engine)
 # ==========================================
 @router.get("/alerts", response_model=List[AlertResponse])
 def get_alerts(db: Session = Depends(get_db)):
-    existing = db.query(Alert).all()
-    if not existing:
-        # Seed evaluated anomalies into database
-        appliances = db.query(Appliance).all()
-        total_kwh = sum(a.monthly_kwh for a in appliances) if appliances else 473.2
-        bill_calc = calculate_slab_bill(total_kwh)
-        detected = evaluate_anomalies(total_kwh, bill_calc["total_bill_inr"], 3200.0)
-        
-        for d in detected:
-            alert = Alert(
+    appliances = db.query(Appliance).all()
+    total_kwh = sum(a.monthly_kwh for a in appliances) if appliances else 0.0
+    bill_calc = calculate_slab_bill(total_kwh)
+
+    primary_goal = db.query(Goal).first()
+    goal_dict = {
+        "id": primary_goal.id,
+        "title": primary_goal.title,
+        "target_kwh": primary_goal.target_kwh,
+        "target_bill_inr": primary_goal.target_bill_inr,
+        "target_month": primary_goal.target_month
+    } if primary_goal else None
+
+    app_dicts = [
+        {
+            "name": a.name,
+            "watts": a.watts,
+            "daily_hours": a.daily_hours,
+            "monthly_kwh": a.monthly_kwh,
+            "monthly_cost_inr": a.monthly_cost_inr,
+            "category": a.category
+        }
+        for a in appliances
+    ]
+
+    detected = evaluate_anomalies(
+        total_kwh=round(total_kwh, 1),
+        projected_bill=bill_calc["total_bill_inr"],
+        primary_goal=goal_dict,
+        appliances=app_dicts
+    )
+
+    # Sync dynamically into SQLite while preserving user read/dismiss statuses
+    existing_alerts = {a.id: a for a in db.query(Alert).all()}
+    result = []
+    current_ids = set()
+
+    for d in detected:
+        current_ids.add(d["id"])
+        if d["id"] in existing_alerts:
+            ea = existing_alerts[d["id"]]
+            ea.title = d["title"]
+            ea.message = d["message"]
+            ea.severity = d["severity"]
+            ea.timestamp = d["timestamp"]
+            result.append(ea)
+        else:
+            new_alert = Alert(
                 id=d["id"],
                 type=d["type"],
                 severity=d["severity"],
@@ -217,11 +255,16 @@ def get_alerts(db: Session = Depends(get_db)):
                 timestamp=d["timestamp"],
                 read=d.get("read", False)
             )
-            db.add(alert)
-        db.commit()
-        existing = db.query(Alert).all()
-        
-    return existing
+            db.add(new_alert)
+            result.append(new_alert)
+
+    # Clean up obsolete goal status alerts (e.g. if switching from exceeded to on-track)
+    for a_id, ea in existing_alerts.items():
+        if a_id.startswith("alert-goal-") and a_id not in current_ids:
+            db.delete(ea)
+
+    db.commit()
+    return result
 
 @router.post("/alerts/{alert_id}/read")
 def mark_alert_read(alert_id: str, db: Session = Depends(get_db)):
