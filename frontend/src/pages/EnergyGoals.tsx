@@ -29,7 +29,12 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
   const [title, setTitle] = useState("");
   const [targetKwh, setTargetKwh] = useState<string | number>(currentKwh > 0 ? Math.round(currentKwh * 0.85) : 440);
   const [targetBill, setTargetBill] = useState<string | number>(currentBillInr > 0 ? Math.round(currentBillInr * 0.85) : 2800);
-  const [targetMonth, setTargetMonth] = useState("December 2026");
+  const nextMonthDefault = (() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    return d.toLocaleString("en-US", { month: "long", year: "numeric" });
+  })();
+  const [targetMonth, setTargetMonth] = useState(nextMonthDefault);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

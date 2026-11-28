@@ -37,7 +37,10 @@ export const Reports: React.FC<ReportsProps> = ({
     window.open(REPORT_DOWNLOAD_URL, "_blank");
   };
 
-  const currentMonth = "November 2026";
+  const now = new Date();
+  const currentMonth = now.toLocaleString("en-US", { month: "long", year: "numeric" });
+  const currentMonthFile = now.toLocaleString("en-US", { month: "short", year: "numeric" }).replace(/\s+/g, "");
+  const formattedToday = now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const accountNo = "DOM-WB-9821-4011";
 
   return (
@@ -61,7 +64,7 @@ export const Reports: React.FC<ReportsProps> = ({
         <div className="flex items-center gap-3">
           <a
             href={REPORT_DOWNLOAD_URL}
-            download="WattWise_Audit_Report_Nov2026.pdf"
+            download={`WattWise_Audit_Report_${currentMonthFile}.pdf`}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer no-underline"
           >
             <Download className="w-4 h-4 text-white" />
@@ -171,7 +174,7 @@ export const Reports: React.FC<ReportsProps> = ({
 
         {/* Document Footer */}
         <div className="pt-6 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-400">
-          <span>Generated on 25 Nov 2026 by Watt Wise Core Engine</span>
+          <span>Generated on {formattedToday} by Watt Wise Core Engine</span>
           <span>Signature: Verified Automated Audit</span>
         </div>
       </div>

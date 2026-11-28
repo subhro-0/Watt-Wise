@@ -188,7 +188,9 @@ export const BillEstimator: React.FC<BillEstimatorProps> = ({ currentKwh }) => {
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950 px-3 py-1 rounded-full border border-emerald-500/30">
                 Official Estimate
               </span>
-              <span className="text-xs text-slate-400">Nov 2026</span>
+              <span className="text-xs text-slate-400">
+                {new Date().toLocaleString("en-US", { month: "short", year: "numeric" })}
+              </span>
             </div>
 
             <span className="text-xs text-slate-400 font-medium block mb-1">Estimated Electricity Bill</span>

@@ -78,7 +78,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
             onChange={(e) => setDateFilter(e.target.value)}
             className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-emerald-500 cursor-pointer"
           >
-            <option value="this-month">November 2026 (Current Cycle)</option>
+            <option value="this-month">
+              {new Date().toLocaleString("en-US", { month: "long", year: "numeric" })} (Current Cycle)
+            </option>
             <option value="last-30-days">Last 30 Days</option>
             <option value="last-7-days">Last 7 Days</option>
           </select>

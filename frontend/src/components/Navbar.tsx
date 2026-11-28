@@ -63,6 +63,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     subtitle: "Smarter Energy. Greener Living.",
   };
 
+  const currentBillingCycle = new Date().toLocaleString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-8 py-4 flex items-center justify-between transition-all">
       {/* Left: Mobile Toggle & Page Title */}
@@ -90,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Date Cycle Pill */}
         <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
           <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Billing Cycle: <strong>Nov 2026</strong></span>
+          <span>Billing Cycle: <strong>{currentBillingCycle}</strong></span>
         </div>
 
         {/* Currency Tag */}
