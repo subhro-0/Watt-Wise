@@ -196,6 +196,30 @@ export async function createGoalApi(goal: {
   return toFrontendGoal(data);
 }
 
+export async function updateGoalApi(
+  id: string,
+  goal: {
+    title: string;
+    targetKwh: number;
+    targetBillInr: number;
+    targetMonth: string;
+  }
+): Promise<Goal> {
+  const res = await fetch(`${API_BASE_URL}/goals/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: goal.title,
+      target_kwh: goal.targetKwh,
+      target_bill_inr: goal.targetBillInr,
+      target_month: goal.targetMonth,
+    }),
+  });
+  if (!res.ok) throw new Error("Failed to update goal");
+  const data = await res.json();
+  return toFrontendGoal(data);
+}
+
 export async function deleteGoalApi(id: string): Promise<void> {
   const res = await fetch(`${API_BASE_URL}/goals/${id}`, {
     method: "DELETE",

@@ -36,6 +36,7 @@ import {
   deleteApplianceApi,
   fetchGoals,
   createGoalApi,
+  updateGoalApi,
   deleteGoalApi,
   fetchAlerts,
   markAlertReadApi,
@@ -149,6 +150,16 @@ export function App() {
     } catch (e) {
       console.warn("Using local state fallback for goal:", e);
       setGoals((prev) => [newGoal, ...prev]);
+    }
+  };
+
+  const handleUpdateGoal = async (updatedGoal: Goal) => {
+    try {
+      const saved = await updateGoalApi(updatedGoal.id, updatedGoal);
+      setGoals((prev) => prev.map((g) => (g.id === saved.id ? saved : g)));
+    } catch (e) {
+      console.warn("Using local state fallback for update goal:", e);
+      setGoals((prev) => prev.map((g) => (g.id === updatedGoal.id ? updatedGoal : g)));
     }
   };
 
@@ -269,6 +280,7 @@ export function App() {
             <EnergyGoals
               goals={goals}
               onAddGoal={handleAddGoal}
+              onUpdateGoal={handleUpdateGoal}
               onDeleteGoal={handleDeleteGoal}
               currentKwh={totalKwh}
               currentBillInr={totalBillInr}

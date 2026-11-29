@@ -10,12 +10,15 @@ import {
   Calendar,
   X,
   Trash2,
+  Pencil,
 } from "lucide-react";
 import { Goal } from "../types";
+import { calculateBillFromKwh, calculateKwhFromBill } from "../utils/calculatorLogic";
 
 interface EnergyGoalsProps {
   goals: Goal[];
   onAddGoal: (goal: Goal) => void;
+  onUpdateGoal: (goal: Goal) => void;
   onDeleteGoal: (goalId: string) => void;
   currentKwh: number;
   currentBillInr: number;
@@ -24,41 +27,103 @@ interface EnergyGoalsProps {
 export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
   goals,
   onAddGoal,
+  onUpdateGoal,
   onDeleteGoal,
   currentKwh,
   currentBillInr,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [title, setTitle] = useState("");
-  const [targetKwh, setTargetKwh] = useState<string | number>(currentKwh > 0 ? Math.round(currentKwh * 0.85) : 440);
-  const [targetBill, setTargetBill] = useState<string | number>(currentBillInr > 0 ? Math.round(currentBillInr * 0.85) : 2800);
+  
   const nextMonthDefault = (() => {
     const d = new Date();
     d.setMonth(d.getMonth() + 1);
     return d.toLocaleString("en-US", { month: "long", year: "numeric" });
   })();
+
+  const defaultKwh = currentKwh > 0 ? Math.round(currentKwh * 0.85) : 440;
+  const [targetKwh, setTargetKwh] = useState<string | number>(defaultKwh);
+  const [targetBill, setTargetBill] = useState<string | number>(calculateBillFromKwh(defaultKwh));
   const [targetMonth, setTargetMonth] = useState(nextMonthDefault);
+
+  // Two-way synchronization handlers
+  const handleKwhChange = (val: string) => {
+    setTargetKwh(val);
+    if (val === "") {
+      setTargetBill("");
+      return;
+    }
+    const num = parseFloat(val);
+    if (!isNaN(num) && num >= 0) {
+      setTargetBill(calculateBillFromKwh(num));
+    }
+  };
+
+  const handleBillChange = (val: string) => {
+    setTargetBill(val);
+    if (val === "") {
+      setTargetKwh("");
+      return;
+    }
+    const num = parseFloat(val);
+    if (!isNaN(num) && num >= 0) {
+      setTargetKwh(calculateKwhFromBill(num));
+    }
+  };
+
+  const openAddModal = () => {
+    setEditingGoal(null);
+    setTitle("");
+    const initKwh = currentKwh > 0 ? Math.round(currentKwh * 0.85) : 440;
+    setTargetKwh(initKwh);
+    setTargetBill(calculateBillFromKwh(initKwh));
+    setTargetMonth(nextMonthDefault);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (goal: Goal) => {
+    setEditingGoal(goal);
+    setTitle(goal.title);
+    setTargetKwh(goal.targetKwh);
+    setTargetBill(goal.targetBillInr);
+    setTargetMonth(goal.targetMonth);
+    setIsModalOpen(true);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    const parsedKwh = typeof targetKwh === "number" ? targetKwh : parseInt(targetKwh) || 0;
-    const parsedBill = typeof targetBill === "number" ? targetBill : parseInt(targetBill) || 0;
+    const parsedKwh = typeof targetKwh === "number" ? targetKwh : parseFloat(targetKwh) || 0;
+    const parsedBill = typeof targetBill === "number" ? targetBill : parseFloat(targetBill) || 0;
 
-    const newGoal: Goal = {
-      id: "goal-" + Date.now(),
-      title,
-      targetKwh: parsedKwh,
-      currentKwh,
-      targetBillInr: parsedBill,
-      currentBillInr,
-      targetMonth,
-      achieved: false,
-    };
+    if (editingGoal) {
+      const updated: Goal = {
+        ...editingGoal,
+        title,
+        targetKwh: parsedKwh,
+        targetBillInr: parsedBill,
+        targetMonth,
+        achieved: currentKwh <= parsedKwh,
+      };
+      onUpdateGoal(updated);
+    } else {
+      const newGoal: Goal = {
+        id: "goal-" + Date.now(),
+        title,
+        targetKwh: parsedKwh,
+        currentKwh,
+        targetBillInr: parsedBill,
+        currentBillInr,
+        targetMonth,
+        achieved: currentKwh <= parsedKwh,
+      };
+      onAddGoal(newGoal);
+    }
 
-    onAddGoal(newGoal);
     setIsModalOpen(false);
+    setEditingGoal(null);
     setTitle("");
   };
 
@@ -102,8 +167,8 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all"
+          onClick={openAddModal}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Set New Goal</span>
@@ -151,8 +216,8 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-3.5">
-                    <div className="text-left sm:text-right">
+                  <div className="flex items-center justify-between sm:justify-end gap-2.5">
+                    <div className="text-left sm:text-right mr-1">
                       <span className="text-xs font-bold text-slate-500 uppercase block">Current vs Target</span>
                       <span className="text-sm font-black text-slate-900">
                         {effectiveCurrentKwh} / {g.targetKwh} kWh
@@ -160,8 +225,17 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
                     </div>
 
                     <button
+                      onClick={() => openEditModal(g)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition-colors cursor-pointer"
+                      title="Edit Target"
+                      aria-label="Edit Target"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+
+                    <button
                       onClick={() => onDeleteGoal(g.id)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors"
+                      className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors cursor-pointer"
                       title="Delete Target"
                       aria-label="Delete Target"
                     >
@@ -215,9 +289,9 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
                 </div>
                 <div>
                   <h5 className="text-xs font-bold text-slate-900">{ach.title}</h5>
-                  <p className="text-xs text-slate-500 mt-1">{ach.desc}</p>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md inline-block mt-2">
-                    Unlocked: {ach.date}
+                  <p className="text-xs text-slate-500 mt-0.5">{ach.desc}</p>
+                  <span className="text-[10px] font-bold text-emerald-700 mt-2 block">
+                    {ach.date ? `Unlocked: ${ach.date}` : "In Progress"}
                   </span>
                 </div>
               </div>
@@ -226,19 +300,28 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
         </div>
       </div>
 
-      {/* Set Goal Modal */}
+      {/* Target Modal (Create or Edit) */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 shadow-2xl relative">
             <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-5 right-5 p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+              onClick={() => {
+                setIsModalOpen(false);
+                setEditingGoal(null);
+              }}
+              className="absolute top-5 right-5 p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <h3 className="text-base font-bold text-slate-900 mb-1">Set New Energy Target</h3>
-            <p className="text-xs text-slate-500 mb-4">Establish monthly caps on kWh and electricity expenditure.</p>
+            <h3 className="text-base font-bold text-slate-900 mb-1">
+              {editingGoal ? "Edit Energy Target" : "Set New Energy Target"}
+            </h3>
+            <p className="text-xs text-slate-500 mb-4">
+              {editingGoal
+                ? "Update your monthly caps on kWh and electricity expenditure."
+                : "Establish monthly caps on kWh and electricity expenditure."}
+            </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -263,12 +346,11 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
                     step="any"
                     required
                     value={targetKwh}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setTargetKwh(v === "" ? "" : parseFloat(v) || 0);
-                    }}
+                    onChange={(e) => handleKwhChange(e.target.value)}
+                    placeholder="e.g. 400"
                     className="w-full text-xs font-medium px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                   />
+                  <span className="text-[10px] text-slate-400 mt-1 block">Auto-syncs bill</span>
                 </div>
 
                 <div>
@@ -280,12 +362,11 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
                     step="any"
                     required
                     value={targetBill}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setTargetBill(v === "" ? "" : parseFloat(v) || 0);
-                    }}
+                    onChange={(e) => handleBillChange(e.target.value)}
+                    placeholder="e.g. 2588"
                     className="w-full text-xs font-medium px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                   />
+                  <span className="text-[10px] text-slate-400 mt-1 block">Auto-syncs units</span>
                 </div>
               </div>
 
@@ -302,16 +383,19 @@ export const EnergyGoals: React.FC<EnergyGoalsProps> = ({
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setEditingGoal(null);
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
                 >
-                  Create Target
+                  {editingGoal ? "Save Changes" : "Create Target"}
                 </button>
               </div>
             </form>

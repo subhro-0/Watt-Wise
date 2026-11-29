@@ -193,6 +193,28 @@ def create_goal(goal: GoalCreate, db: Session = Depends(get_db)):
     db.refresh(new_goal)
     return new_goal
 
+@router.put("/goals/{goal_id}", response_model=GoalResponse)
+def update_goal(goal_id: str, goal_update: GoalCreate, db: Session = Depends(get_db)):
+    db_goal = db.query(Goal).filter(Goal.id == goal_id).first()
+    if not db_goal:
+        raise HTTPException(status_code=404, detail="Goal not found")
+    
+    appliances = db.query(Appliance).all()
+    current_kwh = sum(a.monthly_kwh for a in appliances) if appliances else 0.0
+    bill_calc = calculate_slab_bill(current_kwh)
+
+    db_goal.title = goal_update.title
+    db_goal.target_kwh = goal_update.target_kwh
+    db_goal.target_bill_inr = goal_update.target_bill_inr
+    db_goal.target_month = goal_update.target_month
+    db_goal.current_kwh = round(current_kwh, 1)
+    db_goal.current_bill_inr = bill_calc["total_bill_inr"]
+    db_goal.achieved = (current_kwh <= goal_update.target_kwh) if goal_update.target_kwh > 0 else False
+
+    db.commit()
+    db.refresh(db_goal)
+    return db_goal
+
 @router.delete("/goals/{goal_id}")
 def delete_goal(goal_id: str, db: Session = Depends(get_db)):
     goal = db.query(Goal).filter(Goal.id == goal_id).first()
@@ -201,6 +223,28 @@ def delete_goal(goal_id: str, db: Session = Depends(get_db)):
     db.delete(goal)
     db.commit()
     return {"message": "Goal deleted successfully", "id": goal_id}
+
+@router.put("/goals/{goal_id}", response_model=GoalResponse)
+def update_goal(goal_id: str, goal: GoalCreate, db: Session = Depends(get_db)):
+    db_goal = db.query(Goal).filter(Goal.id == goal_id).first()
+    if not db_goal:
+        raise HTTPException(status_code=404, detail="Goal not found")
+
+    appliances = db.query(Appliance).all()
+    current_kwh = sum(a.monthly_kwh for a in appliances) if appliances else 0.0
+    bill_calc = calculate_slab_bill(current_kwh)
+
+    db_goal.title = goal.title
+    db_goal.target_kwh = goal.target_kwh
+    db_goal.target_bill_inr = goal.target_bill_inr
+    db_goal.target_month = goal.target_month
+    db_goal.current_kwh = round(current_kwh, 1)
+    db_goal.current_bill_inr = bill_calc["total_bill_inr"]
+    db_goal.achieved = (current_kwh <= goal.target_kwh) if goal.target_kwh > 0 else False
+
+    db.commit()
+    db.refresh(db_goal)
+    return db_goal
 
 
 # ==========================================
